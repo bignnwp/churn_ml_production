@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import time
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from threading import Event
 from typing import Any
@@ -409,9 +411,29 @@ def main() -> None:
     y_proba = model.predict_proba(X_test)[:, 1]
     quality_metrics = compute_quality_metrics(y_test, y_pred, y_proba)
 
+    def package_version(package: str) -> str | None:
+        try:
+            return version(package)
+        except PackageNotFoundError:
+            return None
+
     summary = {
         "dataset": "OpenML credit-g",
+        "dataset_rows": int(len(df)),
+        "dataset_columns_including_target_and_sensitive": int(df.shape[1]),
+        "target_column": target_col,
+        "sensitive_attribute": sensitive_col,
+        "target_positive_label": "bad (encoded as 1)",
+        "target_positive_rate_reference": float(df[target_col].mean()),
         "model": type(model).__name__,
+        "runtime": {
+            "python": platform.python_version(),
+            "pandas": package_version("pandas"),
+            "scikit_learn": package_version("scikit-learn"),
+            "catboost": package_version("catboost"),
+            "evidently": package_version("evidently"),
+            "prometheus_client": package_version("prometheus-client"),
+        },
         "quality_metrics": quality_metrics,
         "drift_validation": {
             "age_reference_mean": float(df["age"].mean()),
@@ -426,7 +448,30 @@ def main() -> None:
         json.dumps(summary, indent=2, ensure_ascii=False, default=str),
         encoding="utf-8",
     )
+    manifest = {
+        "status": "completed",
+        "dataset": "OpenML credit-g",
+        "artifacts": [
+            "assignment_summary.json",
+            "evidently_data_drift.html",
+            "evidently_data_drift.json",
+            "fairness_report.json",
+        ],
+        "checks": {
+            "age_shift_exactly_plus_5": abs(summary["drift_validation"]["age_mean_delta"] - 5.0)
+            < 1e-8,
+            "label_distribution_changed": bool(
+                drift_summary.get("label_distribution_drift_detected")
+            ),
+            "evidently_report_generated": (REPORTS_DIR / "evidently_data_drift.html").is_file(),
+            "fairness_report_generated": (REPORTS_DIR / "fairness_report.json").is_file(),
+            "f1_metric_computed": isinstance(quality_metrics.get("f1"), int | float),
+        },
+    }
+    manifest_path = REPORTS_DIR / "execution_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nСводный отчёт: {summary_path}")
+    print(f"Манифест артефактов: {manifest_path}")
 
     step06_prometheus(
         quality_metrics,

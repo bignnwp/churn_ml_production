@@ -186,8 +186,16 @@ def build_evidently_drift_report(
     Совместимо с API Evidently 0.7.x (Snapshot возвращается из ``Report.run``).
     """
     try:
-        from evidently import Report
-        from evidently.presets import DataDriftPreset
+        try:
+            from evidently import Report
+        except ImportError:
+            from evidently.report import Report
+        try:
+            # Evidently 0.7.x
+            from evidently.presets import DataDriftPreset
+        except ImportError:
+            # Evidently 0.4–0.6.x
+            from evidently.metric_preset import DataDriftPreset
     except ImportError as exc:
         raise ImportError("Установите зависимости проекта: poetry install") from exc
 
@@ -200,16 +208,21 @@ def build_evidently_drift_report(
         run_kwargs["column_mapping"] = column_mapping
 
     try:
-        snapshot = report.run(**run_kwargs)
+        result = report.run(**run_kwargs)
     except TypeError:
-        # Evidently 0.7 removed/changed some legacy run arguments.
+        # Some Evidently releases do not accept column_mapping in Report.run.
         run_kwargs.pop("column_mapping", None)
-        snapshot = report.run(**run_kwargs)
+        result = report.run(**run_kwargs)
 
+    # 0.7 returns a Snapshot; older releases keep the generated report object.
+    snapshot = result if result is not None else report
     if output_html is not None:
         path = Path(output_html)
         path.parent.mkdir(parents=True, exist_ok=True)
-        snapshot.save_html(str(path))
+        save_html = getattr(snapshot, "save_html", None)
+        if not callable(save_html):
+            raise RuntimeError("Текущая версия Evidently не предоставляет save_html")
+        save_html(str(path))
 
     return snapshot
 
