@@ -61,7 +61,7 @@ def simulate_drift(
             raise ValueError("simulate_drift ожидает бинарные метки 0/1")
         counts = labels.value_counts()
         majority_label = counts.idxmax()
-        minority_label = 1 - int(majority_label)
+        minority_label = 1 if majority_label == 0 else 0
         majority_positions = np.flatnonzero(labels.to_numpy() == majority_label)
         n_flip = max(1, int(len(out) * target_flip_rate))
         if n_flip > len(majority_positions):
@@ -70,8 +70,9 @@ def simulate_drift(
                 "для безопасного изменения распределения классов"
             )
         positions = rng.choice(majority_positions, size=n_flip, replace=False)
-        target_position = out.columns.get_loc(target_col)
-        out.iloc[positions, target_position] = minority_label
+        target_values = out[target_col].to_numpy(copy=True)
+        target_values[positions] = minority_label
+        out[target_col] = target_values
 
     return out
 
