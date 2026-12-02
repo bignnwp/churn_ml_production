@@ -125,3 +125,49 @@ def test_prometheus_metrics_are_populated():
     assert "model_drift_share 0.3" in exposition
     assert "model_fairness_di 0.82" in exposition
     assert "model_label_positive_rate_delta 0.08" in exposition
+
+
+def test_simulate_drift_guarantees_target_distribution_shift():
+    frame = pd.DataFrame({"age": [20] * 100, "target": [0] * 70 + [1] * 30})
+
+    shifted = simulate_drift(
+        frame,
+        age_shift=5,
+        target_col="target",
+        target_flip_rate=0.15,
+        random_state=42,
+    )
+
+    assert shifted["target"].mean() > frame["target"].mean()
+    assert (shifted["target"] != frame["target"]).sum() == 15
+    assert frame["target"].mean() == 0.30
+
+
+def test_simulate_drift_rejects_invalid_flip_rate():
+    import pytest
+
+    frame = pd.DataFrame({"age": [20, 30], "target": [0, 1]})
+    with pytest.raises(ValueError, match="target_flip_rate"):
+        simulate_drift(frame, target_col="target", target_flip_rate=1.1)
+
+
+def test_demographic_parity_handles_zero_privileged_rate():
+    result = demographic_parity_difference(
+        y_true=[0, 1, 0, 1],
+        y_pred=[0, 0, 1, 1],
+        sensitive=["privileged", "privileged", "other", "other"],
+        privileged_value="privileged",
+    )
+
+    assert result["di"] != result["di"]  # NaN: ratio is undefined at denominator zero.
+
+
+def test_fairness_rejects_mismatched_lengths():
+    import pytest
+
+    with pytest.raises(ValueError, match="одинаковую длину"):
+        compute_fairness_report(
+            y_true=[0, 1],
+            y_pred=[0],
+            sensitive=["male", "female"],
+        )

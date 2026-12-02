@@ -1,16 +1,3 @@
-#!/usr/bin/env python3
-"""End-to-end practical assignment: ML model monitoring.
-
-Run locally from the repository root:
-    poetry run python scripts/practical_assignment.py --hold-seconds 60
-
-Run as a long-lived Prometheus exporter:
-    poetry run python scripts/practical_assignment.py --metrics-port 8001 --serve-forever
-
-The script downloads the OpenML ``credit-g`` dataset on first run and caches it
-under ``data/raw/``. Generated reports are written to ``reports/practical_assignment/``.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -109,7 +96,19 @@ def step01_load_dataset() -> tuple[pd.DataFrame, str, str]:
     if "age" not in df.columns:
         raise ValueError("В credit-g отсутствует колонка age для симуляции data drift")
 
-    df[target_col] = (df[target_col].astype(str).str.lower() == "bad").astype(int)
+    raw_target = df[target_col]
+    if pd.api.types.is_numeric_dtype(raw_target) and set(raw_target.dropna().unique()).issubset(
+        {0, 1}
+    ):
+        df[target_col] = raw_target.astype(int)
+    else:
+        target_mapping = {"good": 0, "bad": 1, "0": 0, "1": 1}
+        normalized_target = raw_target.astype(str).str.strip().str.lower()
+        mapped_target = normalized_target.map(target_mapping)
+        if mapped_target.isna().any():
+            unknown = sorted(normalized_target[mapped_target.isna()].unique().tolist())
+            raise ValueError(f"Неизвестные значения целевой переменной credit-g: {unknown}")
+        df[target_col] = mapped_target.astype(int)
     status = df["personal_status"].astype(str)
     # OpenML credit-g commonly uses A91-A95 codes; readable labels are supported too.
     derived_sex = status.map(_map_credit_g_sex)
@@ -169,7 +168,8 @@ def step02_train_model(
             verbose=False,
             cat_features=cat_cols,
         )
-        model.fit(X_train, y_train, eval_set=(X_test, y_test), early_stopping_rounds=30)
+        # Test split остаётся нетронутым до финальной оценки: не используем его для early stopping.
+        model.fit(X_train, y_train)
         estimator: Any = model
     else:
         print("  CatBoost не установлен — используется RandomForest + sklearn Pipeline")
@@ -224,7 +224,7 @@ def step02_train_model(
 
 
 def step03_simulate_drift(df: pd.DataFrame, target_col: str) -> pd.DataFrame:
-    """03 — Shift age by +5 years and flip 15% of binary target labels."""
+    """03 — Shift age by +5 years and move 15% from majority to minority class."""
     print("\n" + "=" * 68)
     print("03  Симуляция covariate drift и label shift")
     print("=" * 68)
@@ -266,6 +266,10 @@ def step04_evidently_drift(
     html_path = REPORTS_DIR / "evidently_data_drift.html"
     snapshot = build_evidently_drift_report(ref, cur, output_html=html_path)
     summary = extract_drift_summary(snapshot)
+    if summary.get("error"):
+        raise RuntimeError(f"Не удалось извлечь результаты Evidently: {summary['error']}")
+    if not html_path.is_file() or html_path.stat().st_size == 0:
+        raise RuntimeError("Evidently не создал непустой HTML-отчёт")
     label_shift = compute_label_distribution_shift(reference, current, target_col)
     label_drift = abs(label_shift["positive_rate_delta"]) >= 0.05
 
@@ -448,8 +452,17 @@ def main() -> None:
         json.dumps(summary, indent=2, ensure_ascii=False, default=str),
         encoding="utf-8",
     )
+    checks = {
+        "age_shift_exactly_plus_5": abs(summary["drift_validation"]["age_mean_delta"] - 5.0) < 1e-8,
+        "label_distribution_changed": bool(drift_summary.get("label_distribution_drift_detected")),
+        "evidently_report_generated": (REPORTS_DIR / "evidently_data_drift.html").is_file()
+        and (REPORTS_DIR / "evidently_data_drift.html").stat().st_size > 0,
+        "evidently_json_generated": (REPORTS_DIR / "evidently_data_drift.json").is_file(),
+        "fairness_report_generated": (REPORTS_DIR / "fairness_report.json").is_file(),
+        "f1_metric_computed": isinstance(quality_metrics.get("f1"), int | float),
+    }
     manifest = {
-        "status": "completed",
+        "status": "completed" if all(checks.values()) else "completed_with_warnings",
         "dataset": "OpenML credit-g",
         "artifacts": [
             "assignment_summary.json",
@@ -457,16 +470,8 @@ def main() -> None:
             "evidently_data_drift.json",
             "fairness_report.json",
         ],
-        "checks": {
-            "age_shift_exactly_plus_5": abs(summary["drift_validation"]["age_mean_delta"] - 5.0)
-            < 1e-8,
-            "label_distribution_changed": bool(
-                drift_summary.get("label_distribution_drift_detected")
-            ),
-            "evidently_report_generated": (REPORTS_DIR / "evidently_data_drift.html").is_file(),
-            "fairness_report_generated": (REPORTS_DIR / "fairness_report.json").is_file(),
-            "f1_metric_computed": isinstance(quality_metrics.get("f1"), int | float),
-        },
+        "checks": checks,
+        "warnings": [name for name, passed in checks.items() if not passed],
     }
     manifest_path = REPORTS_DIR / "execution_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")

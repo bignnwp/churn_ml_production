@@ -37,8 +37,14 @@ def simulate_drift(
 
     Параметры соответствуют практическому заданию вебинара:
     - сдвиг age на +age_shift лет;
-    - изменение распределения целевых классов (случайный flip доли меток).
+    - изменение распределения классов: заданная доля объектов из класса-большинства
+      переносится в класс-меньшинство (детерминированно при фиксированном seed).
     """
+    if not np.isfinite(age_shift):
+        raise ValueError("age_shift должен быть конечным числом")
+    if not 0.0 <= target_flip_rate <= 1.0:
+        raise ValueError("target_flip_rate должен находиться в диапазоне [0, 1]")
+
     rng = np.random.default_rng(random_state)
     out = df.copy()
 
@@ -47,11 +53,25 @@ def simulate_drift(
             out[age_column] = out[age_column] + age_shift
 
     if target_col and target_col in out.columns and target_flip_rate > 0:
-        n = len(out)
-        n_flip = int(n * target_flip_rate)
-        idx = rng.choice(n, size=n_flip, replace=False)
-        # Для бинарной классификации 0/1
-        out.loc[out.index[idx], target_col] = 1 - out.loc[out.index[idx], target_col]
+        if out.empty:
+            raise ValueError("Нельзя симулировать label drift на пустом датасете")
+        labels = out[target_col]
+        classes = set(pd.Series(labels).dropna().unique().tolist())
+        if not classes or not classes.issubset({0, 1}):
+            raise ValueError("simulate_drift ожидает бинарные метки 0/1")
+        counts = labels.value_counts()
+        majority_label = counts.idxmax()
+        minority_label = 1 - int(majority_label)
+        majority_positions = np.flatnonzero(labels.to_numpy() == majority_label)
+        n_flip = max(1, int(len(out) * target_flip_rate))
+        if n_flip > len(majority_positions):
+            raise ValueError(
+                "target_flip_rate слишком велик: недостаточно объектов большинства "
+                "для безопасного изменения распределения классов"
+            )
+        positions = rng.choice(majority_positions, size=n_flip, replace=False)
+        target_position = out.columns.get_loc(target_col)
+        out.iloc[positions, target_position] = minority_label
 
     return out
 
@@ -74,7 +94,10 @@ def demographic_parity_difference(
     DPD без baseline — размах положительных prediction rates между группами.
     """
     sensitive = pd.Series(sensitive).reset_index(drop=True).astype(str)
+    y_true = pd.Series(y_true).reset_index(drop=True)
     y_pred = pd.Series(y_pred).reset_index(drop=True).astype(int)
+    if not (len(y_true) == len(y_pred) == len(sensitive)):
+        raise ValueError("y_true, y_pred и sensitive должны иметь одинаковую длину")
 
     groups = sensitive.unique()
     rates: dict[str, float] = {}
@@ -85,18 +108,20 @@ def demographic_parity_difference(
     if privileged_value is not None:
         priv = str(privileged_value)
         unpriv_groups = [g for g in groups if g != priv]
-        if not unpriv_groups:
+        if priv not in rates or not unpriv_groups:
             return {"rates": rates, "dpd": float("nan"), "di": float("nan")}
-        # Берём первую unprivileged для простоты отчёта
+        # Для многогруппового атрибута явно фиксируем первую неприоритетную группу.
         unpriv = unpriv_groups[0]
-        dpd = rates.get(priv, float("nan")) - rates.get(unpriv, float("nan"))
+        privileged_rate = rates[priv]
+        unprivileged_rate = rates[unpriv]
+        dpd = privileged_rate - unprivileged_rate
         di = (
-            rates.get(unpriv, float("nan")) / rates[priv]
-            if rates.get(priv, 0) not in (0, float("nan"))
+            unprivileged_rate / privileged_rate
+            if np.isfinite(privileged_rate) and privileged_rate > 0
             else float("nan")
         )
     else:
-        vals = list(rates.values())
+        vals = [rate for rate in rates.values() if np.isfinite(rate)]
         dpd = max(vals) - min(vals) if vals else float("nan")
         di = min(vals) / max(vals) if vals and max(vals) > 0 else float("nan")
 
@@ -112,6 +137,8 @@ def equalized_odds_difference(
     sensitive = pd.Series(sensitive).reset_index(drop=True).astype(str)
     y_true = pd.Series(y_true).reset_index(drop=True).astype(int)
     y_pred = pd.Series(y_pred).reset_index(drop=True).astype(int)
+    if not (len(y_true) == len(y_pred) == len(sensitive)):
+        raise ValueError("y_true, y_pred и sensitive должны иметь одинаковую длину")
 
     result = {}
     for g in sensitive.unique():

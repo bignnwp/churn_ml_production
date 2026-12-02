@@ -73,3 +73,21 @@ def test_training_pipeline_excludes_sensitive_columns_and_computes_fairness(tmp_
     assert "personal_status" not in feature_cols
     assert "demographic_parity" in report
     assert (tmp_path / "fairness_report.json").is_file()
+
+
+def test_credit_g_numeric_target_is_preserved(tmp_path, monkeypatch):
+    dataset = pd.DataFrame(
+        {
+            "class": [0, 1, 0, 1],
+            "personal_status": ["A91", "A92", "A93", "A95"],
+            "age": [22, 31, 45, 50],
+        }
+    )
+    cache = tmp_path / "credit_g_openml.csv"
+    dataset.to_csv(cache, index=False)
+    monkeypatch.setattr(practical_assignment, "DATA_CACHE", cache)
+
+    frame, target_col, _ = practical_assignment.step01_load_dataset()
+
+    assert target_col == "class"
+    assert frame[target_col].tolist() == [0, 1, 0, 1]
