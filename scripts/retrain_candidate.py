@@ -166,7 +166,10 @@ def main() -> None:
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     cv_results.to_csv(cv_path, index=False)
 
-    with mlflow.start_run(run_name=f"{safe_name}-candidate-registration"):
+    with mlflow.start_run(
+        run_name=f"{safe_name}-candidate-registration",
+        nested=True,
+    ):
         mlflow.log_params(
             {
                 "data_path": str(data_path),
