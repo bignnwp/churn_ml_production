@@ -8,6 +8,10 @@ import os
 import re
 from pathlib import Path
 
+# Ensure the repository root is importable when this file is run directly.
+# ROOT = Path(__file__).resolve().parents[1]
+# if str(ROOT) not in sys.path:
+# sys.path.insert(0, str(ROOT))
 import mlflow
 import mlflow.sklearn
 import pandas as pd
@@ -17,6 +21,7 @@ from src.churn_ml.data import clean_columns
 from src.churn_ml.features import add_features
 
 ROOT = Path(__file__).resolve().parents[1]
+
 TARGET = "Exited"
 NUMERIC = [
     "Age",
