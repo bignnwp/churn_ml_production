@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *.so
+
+# Testing and linting
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -30,23 +32,20 @@ reports/*
 !models/.gitkeep
 !reports/.gitkeep
 
+# MLflow tracking artifacts
+mlruns/
+mlflow.db
+mlflow_automl.db
+
+# Logs
+logs.log
+*.log
+
+# CatBoost training artifacts
+catboost_info/
+
 # IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-
-# IDE
-.idea/
-
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Testing and linting cache
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# CatBoost training artifacts
-catboost_info/
