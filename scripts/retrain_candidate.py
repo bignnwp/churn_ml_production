@@ -118,15 +118,22 @@ def main() -> None:
         verbose=False,
     )
     cv_results = exp.pull()
-    holdout = exp.predict_model(best, verbose=False)
+    holdout = exp.predict_model(
+        best,
+        raw_score=True,
+        round=8,
+        verbose=False,
+    )
 
-    required = {"prediction_label", "prediction_score"}
+    required = {"prediction_label", "prediction_score_1"}
     if not required.issubset(holdout.columns):
-        raise RuntimeError(f"Missing prediction columns: {sorted(required - set(holdout.columns))}")
+        raise RuntimeError(
+            f"Missing prediction columns: " f"{sorted(required - set(holdout.columns))}"
+        )
 
     y_true = exp.get_config("y_test")
     y_pred = holdout["prediction_label"]
-    y_score = holdout["prediction_score"]
+    y_score = holdout["prediction_score_1"]
     metrics = {
         "holdout_accuracy": float(accuracy_score(y_true, y_pred)),
         "holdout_precision": float(precision_score(y_true, y_pred, zero_division=0)),
