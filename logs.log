@@ -1,0 +1,1 @@
+2026-12-04 20:20:13,537:WARNING:<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Flask 3.2. Use feature detection or 'importlib.metadata.version("flask")' instead.
