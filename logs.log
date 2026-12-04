@@ -47,3 +47,223 @@
 'cuml' is a soft dependency and not included in the pycaret installation. Please run: `pip install cuml` to install.
 2026-12-04 23:51:25,628:WARNING:
 'cuml' is a soft dependency and not included in the pycaret installation. Please run: `pip install cuml` to install.
+2026-12-04 23:56:15,407:WARNING:
+'cuml' is a soft dependency and not included in the pycaret installation. Please run: `pip install cuml` to install.
+2026-12-04 23:56:15,407:WARNING:
+'cuml' is a soft dependency and not included in the pycaret installation. Please run: `pip install cuml` to install.
+2026-12-04 23:56:15,408:WARNING:
+'cuml' is a soft dependency and not included in the pycaret installation. Please run: `pip install cuml` to install.
+2026-12-04 23:56:15,408:WARNING:
+'cuml' is a soft dependency and not included in the pycaret installation. Please run: `pip install cuml` to install.
+2026-12-04 23:56:18,300:INFO:PyCaret ClassificationExperiment
+2026-12-04 23:56:18,301:INFO:Logging name: churn_automl_retraining
+2026-12-04 23:56:18,301:INFO:ML Usecase: MLUsecase.CLASSIFICATION
+2026-12-04 23:56:18,301:INFO:version 3.3.2
+2026-12-04 23:56:18,301:INFO:Initializing setup()
+2026-12-04 23:56:18,301:INFO:self.USI: 1144
+2026-12-04 23:56:18,301:INFO:self._variable_keys: {'y_test', 'X', 'data', 'html_param', 'USI', 'X_test', 'fix_imbalance', '_available_plots', 'exp_name_log', 'n_jobs_param', 'idx', 'y_train', 'logging_param', 'seed', 'exp_id', 'memory', 'pipeline', 'gpu_n_jobs_param', 'target_param', 'fold_groups_param', 'fold_shuffle_param', 'log_plots_param', '_ml_usecase', 'fold_generator', 'X_train', 'is_multiclass', 'gpu_param', 'y'}
+2026-12-04 23:56:18,301:INFO:Checking environment
+2026-12-04 23:56:18,301:INFO:python_version: 3.11.18
+2026-12-04 23:56:18,301:INFO:python_build: ('main', 'Oct 26 2026 18:13:29')
+2026-12-04 23:56:18,301:INFO:machine: AMD64
+2026-12-04 23:56:18,339:INFO:platform: Windows-10-10.0.19045-SP0
+2026-12-04 23:56:18,345:INFO:Memory: svmem(total=7866011648, available=530169856, percent=93.3, used=7335841792, free=530169856)
+2026-12-04 23:56:18,345:INFO:Physical Core: 6
+2026-12-04 23:56:18,345:INFO:Logical Core: 12
+2026-12-04 23:56:18,345:INFO:Checking libraries
+2026-12-04 23:56:18,345:INFO:System:
+2026-12-04 23:56:18,345:INFO:    python: 3.11.18 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 18:13:29) [MSC v.1942 64 bit (AMD64)]
+2026-12-04 23:56:18,345:INFO:executable: C:\Python312\anaconda3\envs\churn-automl\python.exe
+2026-12-04 23:56:18,345:INFO:   machine: Windows-10-10.0.19045-SP0
+2026-12-04 23:56:18,345:INFO:PyCaret required dependencies:
+2026-12-04 23:56:18,346:WARNING:C:\Python312\anaconda3\envs\churn-automl\Lib\site-packages\_distutils_hack\__init__.py:30: UserWarning: Setuptools is replacing distutils. Support for replacing an already imported distutils is deprecated. In the future, this condition will fail. Register concerns at https://github.com/pypa/setuptools/issues/new?template=distutils-deprecation.yml
+  warnings.warn(
+
+2026-12-04 23:56:18,394:INFO:                 pip: 26.3
+2026-12-04 23:56:18,394:INFO:          setuptools: 84.2.1
+2026-12-04 23:56:18,394:INFO:             pycaret: 3.3.2
+2026-12-04 23:56:18,394:INFO:             IPython: 9.19.1
+2026-12-04 23:56:18,394:INFO:          ipywidgets: 8.1.9
+2026-12-04 23:56:18,394:INFO:                tqdm: 4.70.1
+2026-12-04 23:56:18,394:INFO:               numpy: 1.26.4
+2026-12-04 23:56:18,394:INFO:              pandas: 2.1.4
+2026-12-04 23:56:18,394:INFO:              jinja2: 3.1.6
+2026-12-04 23:56:18,394:INFO:               scipy: 1.11.4
+2026-12-04 23:56:18,394:INFO:              joblib: 1.3.2
+2026-12-04 23:56:18,394:INFO:             sklearn: 1.4.2
+2026-12-04 23:56:18,394:INFO:                pyod: 3.4.0
+2026-12-04 23:56:18,394:INFO:            imblearn: 0.13.0
+2026-12-04 23:56:18,395:INFO:   category_encoders: 2.7.0
+2026-12-04 23:56:18,395:INFO:            lightgbm: 4.7.0
+2026-12-04 23:56:18,395:INFO:               numba: 0.68.1
+2026-12-04 23:56:18,395:INFO:            requests: 2.34.2
+2026-12-04 23:56:18,395:INFO:          matplotlib: 3.7.5
+2026-12-04 23:56:18,395:INFO:          scikitplot: 0.3.7
+2026-12-04 23:56:18,395:INFO:         yellowbrick: 1.5
+2026-12-04 23:56:18,395:INFO:              plotly: 6.9.0
+2026-12-04 23:56:18,395:INFO:    plotly-resampler: Not installed
+2026-12-04 23:56:18,395:INFO:             kaleido: 1.5.2
+2026-12-04 23:56:18,395:INFO:           schemdraw: 0.15
+2026-12-04 23:56:18,395:INFO:         statsmodels: 0.15.0
+2026-12-04 23:56:18,395:INFO:              sktime: 0.26.0
+2026-12-04 23:56:18,395:INFO:               tbats: 1.1.3
+2026-12-04 23:56:18,395:INFO:            pmdarima: 2.0.4
+2026-12-04 23:56:18,395:INFO:              psutil: 7.2.2
+2026-12-04 23:56:18,395:INFO:          markupsafe: 3.0.4
+2026-12-04 23:56:18,395:INFO:             pickle5: Not installed
+2026-12-04 23:56:18,395:INFO:         cloudpickle: 3.1.3
+2026-12-04 23:56:18,395:INFO:         deprecation: 2.1.0
+2026-12-04 23:56:18,395:INFO:              xxhash: 4.1.0
+2026-12-04 23:56:18,395:INFO:           wurlitzer: Not installed
+2026-12-04 23:56:18,395:INFO:PyCaret optional dependencies:
+2026-12-04 23:56:18,425:INFO:                shap: Not installed
+2026-12-04 23:56:18,425:INFO:           interpret: Not installed
+2026-12-04 23:56:18,426:INFO:                umap: Not installed
+2026-12-04 23:56:18,426:INFO:     ydata_profiling: Not installed
+2026-12-04 23:56:18,426:INFO:  explainerdashboard: Not installed
+2026-12-04 23:56:18,426:INFO:             autoviz: Not installed
+2026-12-04 23:56:18,426:INFO:           fairlearn: Not installed
+2026-12-04 23:56:18,426:INFO:          deepchecks: Not installed
+2026-12-04 23:56:18,426:INFO:             xgboost: Not installed
+2026-12-04 23:56:18,426:INFO:            catboost: Not installed
+2026-12-04 23:56:18,426:INFO:              kmodes: Not installed
+2026-12-04 23:56:18,426:INFO:             mlxtend: Not installed
+2026-12-04 23:56:18,426:INFO:       statsforecast: Not installed
+2026-12-04 23:56:18,426:INFO:        tune_sklearn: Not installed
+2026-12-04 23:56:18,426:INFO:                 ray: Not installed
+2026-12-04 23:56:18,426:INFO:            hyperopt: Not installed
+2026-12-04 23:56:18,426:INFO:              optuna: Not installed
+2026-12-04 23:56:18,426:INFO:               skopt: Not installed
+2026-12-04 23:56:18,426:INFO:              mlflow: 2.19.0
+2026-12-04 23:56:18,426:INFO:              gradio: Not installed
+2026-12-04 23:56:18,426:INFO:             fastapi: Not installed
+2026-12-04 23:56:18,426:INFO:             uvicorn: Not installed
+2026-12-04 23:56:18,426:INFO:              m2cgen: Not installed
+2026-12-04 23:56:18,426:INFO:           evidently: Not installed
+2026-12-04 23:56:18,426:INFO:               fugue: Not installed
+2026-12-04 23:56:18,426:INFO:           streamlit: Not installed
+2026-12-04 23:56:18,426:INFO:             prophet: Not installed
+2026-12-04 23:56:18,427:INFO:None
+2026-12-04 23:56:18,427:INFO:Set up data.
+2026-12-04 23:56:18,482:INFO:Set up folding strategy.
+2026-12-04 23:56:18,482:INFO:Set up train/test split.
+2026-12-04 23:56:18,561:INFO:Set up index.
+2026-12-04 23:56:18,564:INFO:Assigning column types.
+2026-12-04 23:56:18,585:INFO:Engine successfully changes for model 'lr' to 'sklearn'.
+2026-12-04 23:56:18,633:INFO:Engine for model 'knn' has not been set explicitly, hence returning None.
+2026-12-04 23:56:18,638:INFO:Engine for model 'rbfsvm' has not been set explicitly, hence returning None.
+2026-12-04 23:56:18,680:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,680:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,730:INFO:Engine for model 'knn' has not been set explicitly, hence returning None.
+2026-12-04 23:56:18,731:INFO:Engine for model 'rbfsvm' has not been set explicitly, hence returning None.
+2026-12-04 23:56:18,760:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,761:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,762:INFO:Engine successfully changes for model 'knn' to 'sklearn'.
+2026-12-04 23:56:18,811:INFO:Engine for model 'rbfsvm' has not been set explicitly, hence returning None.
+2026-12-04 23:56:18,841:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,841:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,891:INFO:Engine for model 'rbfsvm' has not been set explicitly, hence returning None.
+2026-12-04 23:56:18,922:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,922:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:18,922:INFO:Engine successfully changes for model 'rbfsvm' to 'sklearn'.
+2026-12-04 23:56:19,002:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:19,003:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:19,092:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:19,092:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:19,101:INFO:Preparing preprocessing pipeline...
+2026-12-04 23:56:19,107:INFO:Set up simple imputation.
+2026-12-04 23:56:19,138:INFO:Set up encoding of ordinal features.
+2026-12-04 23:56:19,161:INFO:Set up encoding of categorical features.
+2026-12-04 23:56:19,966:INFO:Finished creating preprocessing pipeline.
+2026-12-04 23:56:19,999:INFO:Pipeline: Pipeline(memory=FastMemory(location=C:\Users\D899~1\AppData\Local\Temp\joblib),
+         steps=[('numerical_imputer',
+                 TransformerWrapper(exclude=None,
+                                    include=['Age', 'NumOfProducts', 'Balance',
+                                             'BalanceToSalary',
+                                             'ActiveMultiProduct',
+                                             'SegmentFlag'],
+                                    transformer=SimpleImputer(add_indicator=False,
+                                                              copy=True,
+                                                              fill_value=None,
+                                                              keep_empty_features=False,
+                                                              missing_values=nan...
+                                                                         'data_type': dtype('O'),
+                                                                         'mapping': Female    0
+Male      1
+NaN      -1
+dtype: int64}],
+                                                               return_df=True,
+                                                               verbose=0))),
+                ('onehot_encoding',
+                 TransformerWrapper(exclude=None,
+                                    include=['Geography', 'AgeGroup'],
+                                    transformer=OneHotEncoder(cols=['Geography',
+                                                                    'AgeGroup'],
+                                                              drop_invariant=False,
+                                                              handle_missing='return_nan',
+                                                              handle_unknown='value',
+                                                              return_df=True,
+                                                              use_cat_names=True,
+                                                              verbose=0)))],
+         verbose=False)
+2026-12-04 23:56:19,999:INFO:Creating final display dataframe.
+2026-12-04 23:56:21,257:INFO:Setup _display_container:                     Description                    Value
+0                    Session id                       42
+1                        Target                   Exited
+2                   Target type                   Binary
+3           Original data shape             (165034, 11)
+4        Transformed data shape             (165034, 16)
+5   Transformed train set shape             (132027, 16)
+6    Transformed test set shape              (33007, 16)
+7              Numeric features                        6
+8          Categorical features                        4
+9                    Preprocess                     True
+10              Imputation type                   simple
+11           Numeric imputation                     mean
+12       Categorical imputation                     mode
+13     Maximum one-hot encoding                       25
+14              Encoding method                     None
+15               Fold Generator          StratifiedKFold
+16                  Fold Number                        3
+17                     CPU Jobs                        1
+18                      Use GPU                    False
+19               Log Experiment             MlflowLogger
+20              Experiment Name  churn_automl_retraining
+21                          USI                     1144
+2026-12-04 23:56:21,347:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:21,347:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:21,444:WARNING:
+'xgboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install xgboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:21,444:WARNING:
+'catboost' is a soft dependency and not included in the pycaret installation. Please run: `pip install catboost` to install.
+Alternately, you can install this by running `pip install pycaret[models]`
+2026-12-04 23:56:21,446:INFO:Logging experiment in loggers
