@@ -131,7 +131,7 @@ def _default_automl_loader() -> Any:
     import mlflow
 
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow_automl_216.db")
-    model_uri = os.getenv("MLFLOW_MODEL_URI", "models:/ChurnAutoMLCandidate/1")
+    model_uri = os.getenv("MLFLOW_MODEL_URI", "models:/ChurnAutoMLCandidate/Staging")
     mlflow.set_tracking_uri(tracking_uri)
     return mlflow.sklearn.load_model(model_uri)
 
