@@ -20,6 +20,7 @@ from typing import Any
 import pandas as pd
 import requests
 from flask import Flask, jsonify, request
+from flask.typing import ResponseReturnValue
 from scipy.stats import chi2_contingency, ttest_ind
 from sklearn.metrics import (
     accuracy_score,
@@ -101,7 +102,7 @@ def _validate_payload(payload: Any) -> tuple[dict[str, Any] | None, str | None]:
         return None, f"Missing required fields: {', '.join(missing)}"
 
     try:
-        cleaned = {
+        cleaned: dict[str, Any] = {
             "Age": float(payload["Age"]),
             "NumOfProducts": int(payload["NumOfProducts"]),
             "Balance": float(payload["Balance"]),
@@ -200,7 +201,7 @@ def create_app(
         return {"prediction": prediction, "probability": probability}
 
     @app.get("/health")
-    def health():
+    def health() -> ResponseReturnValue:
         return jsonify(
             status="ok",
             automl_loaded=model is not None,
@@ -209,7 +210,7 @@ def create_app(
         )
 
     @app.get("/config")
-    def get_config():
+    def get_config() -> ResponseReturnValue:
         return jsonify(
             traffic_a_percent=int(app.config["TRAFFIC_A_PERCENT"]),
             traffic_b_percent=100 - int(app.config["TRAFFIC_A_PERCENT"]),
@@ -217,10 +218,13 @@ def create_app(
         )
 
     @app.post("/predict")
-    def predict():
+    def predict() -> ResponseReturnValue:
         payload, error = _validate_payload(request.get_json(silent=True))
         if error:
             return jsonify(error=error), 400
+
+        if payload is None:
+            return jsonify(error="Invalid payload."), 400
 
         user_id = request.headers.get("X-User-ID") or (
             request.get_json().get("user_id") if request.is_json else None
@@ -267,7 +271,7 @@ def create_app(
         )
 
     @app.post("/feedback")
-    def feedback():
+    def feedback() -> ResponseReturnValue:
         body = request.get_json(silent=True) or {}
         request_id = body.get("request_id")
         actual = body.get("actual")
@@ -288,7 +292,7 @@ def create_app(
         return jsonify(status="feedback_saved", request_id=request_id)
 
     @app.get("/report")
-    def report():
+    def report() -> ResponseReturnValue:
         with _connect(app.config["DATABASE"]) as connection:
             rows = connection.execute(
                 """
@@ -354,7 +358,7 @@ def create_app(
         return jsonify(output)
 
     @app.post("/admin/traffic")
-    def update_traffic():
+    def update_traffic() -> ResponseReturnValue:
         body = request.get_json(silent=True) or {}
         value = body.get("variant_a_percent")
         if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 100:
@@ -366,7 +370,7 @@ def create_app(
         )
 
     @app.post("/admin/reload")
-    def reload_automl():
+    def reload_automl() -> ResponseReturnValue:
         nonlocal model
         try:
             model = _default_automl_loader()
