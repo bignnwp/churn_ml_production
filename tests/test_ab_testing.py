@@ -1,7 +1,8 @@
 import sqlite3
 
 import pandas as pd
-from src.churn_ml.ab_testing.app import _assignment, create_app
+
+from churn_ml.ab_testing.app import _assignment, create_app
 
 
 class DummyModel:

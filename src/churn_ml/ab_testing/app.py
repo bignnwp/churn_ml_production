@@ -137,8 +137,8 @@ def _default_automl_loader() -> Any:
 
 
 def _default_feature_builder(raw: dict[str, Any]) -> pd.DataFrame:
-    from src.churn_ml.data import clean_columns
-    from src.churn_ml.features import add_features
+    from churn_ml.data import clean_columns
+    from churn_ml.features import add_features
 
     frame = pd.DataFrame([raw])
     engineered = add_features(clean_columns(frame))
