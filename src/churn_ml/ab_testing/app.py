@@ -63,6 +63,7 @@ def _connect(db_path: str) -> sqlite3.Connection:
 
 def _init_db(db_path: str) -> None:
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+
     with _connect(db_path) as connection:
         connection.execute(
             """
@@ -78,6 +79,25 @@ def _init_db(db_path: str) -> None:
             )
             """
         )
+
+        # Add new columns to an existing database without deleting data.
+        existing_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(predictions)").fetchall()
+        }
+
+        new_columns = {
+            "model_name": "TEXT",
+            "model_version": "TEXT",
+            "input_features": "TEXT",
+            "latency_ms": "REAL",
+        }
+
+        for column_name, column_type in new_columns.items():
+            if column_name not in existing_columns:
+                connection.execute(
+                    f"ALTER TABLE predictions " f"ADD COLUMN {column_name} {column_type}"
+                )
+
         connection.execute(
             """
             CREATE INDEX IF NOT EXISTS idx_predictions_user
