@@ -9,6 +9,7 @@ in SQLite.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sqlite3
 import time
@@ -180,9 +181,16 @@ def create_app(
     app = Flask(__name__)
     app.config.update(
         DATABASE=os.getenv("AB_TESTING_DB", "data/ab_testing.sqlite"),
-        PRODUCTION_API_URL=os.getenv("PRODUCTION_API_URL", "http://localhost:8000/predict"),
+        PRODUCTION_API_URL=os.getenv(
+            "PRODUCTION_API_URL",
+            "http://localhost:8000/predict",
+        ),
         TRAFFIC_A_PERCENT=70,
         REQUEST_TIMEOUT=10,
+        PRODUCTION_MODEL_NAME=os.getenv("PRODUCTION_MODEL_NAME", "ChurnProductionRandomForest"),
+        PRODUCTION_MODEL_VERSION=os.getenv("PRODUCTION_MODEL_VERSION", "unversioned"),
+        AUTOML_MODEL_NAME=os.getenv("MLFLOW_MODEL_NAME", "ChurnAutoMLCandidate"),
+        AUTOML_MODEL_VERSION=os.getenv("MLFLOW_MODEL_VERSION", "1"),
     )
     if config:
         app.config.update(config)
@@ -260,7 +268,15 @@ def create_app(
         started = time.perf_counter()
 
         try:
-            result = call_production(payload) if variant == "A" else call_automl(payload)
+            if variant == "A":
+                result = call_production(payload)
+                model_name = app.config["PRODUCTION_MODEL_NAME"]
+                model_version = app.config["PRODUCTION_MODEL_VERSION"]
+            else:
+                result = call_automl(payload)
+                model_name = app.config["AUTOML_MODEL_NAME"]
+                model_version = app.config["AUTOML_MODEL_VERSION"]
+
             prediction = int(result["prediction"])
             probability = float(result["probability"])
         except Exception as exc:
@@ -271,14 +287,42 @@ def create_app(
 
         request_id = str(uuid.uuid4())
         elapsed_ms = (time.perf_counter() - started) * 1000
+        latency_ms = round(elapsed_ms, 3)
+        input_features = json.dumps(
+            payload,
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+
         with _connect(app.config["DATABASE"]) as connection:
             connection.execute(
                 """
-                INSERT INTO predictions
-                (request_id, user_id, variant, prediction, probability, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO predictions (
+                    request_id,
+                    user_id,
+                    variant,
+                    prediction,
+                    probability,
+                    created_at,
+                    model_name,
+                    model_version,
+                    input_features,
+                    latency_ms
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (request_id, user_id, variant, prediction, probability, time.time()),
+                (
+                    request_id,
+                    user_id,
+                    variant,
+                    prediction,
+                    probability,
+                    time.time(),
+                    model_name,
+                    model_version,
+                    input_features,
+                    latency_ms,
+                ),
             )
 
         return jsonify(
@@ -287,7 +331,9 @@ def create_app(
             variant=variant,
             prediction=prediction,
             probability=probability,
-            latency_ms=round(elapsed_ms, 3),
+            latency_ms=latency_ms,
+            model_name=model_name,
+            model_version=model_version,
         )
 
     @app.post("/feedback")
