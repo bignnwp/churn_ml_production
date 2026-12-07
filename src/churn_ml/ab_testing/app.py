@@ -349,12 +349,26 @@ def create_app(
                 """
                 UPDATE predictions
                 SET actual = ?, feedback_at = ?
-                WHERE request_id = ?
+                WHERE request_id = ? AND actual IS NULL
                 """,
                 (int(actual), time.time(), str(request_id)),
             )
-        if cursor.rowcount == 0:
-            return jsonify(error="Unknown request_id."), 404
+
+            if cursor.rowcount == 0:
+                existing = connection.execute(
+                    """
+                    SELECT actual
+                    FROM predictions
+                    WHERE request_id = ?
+                    """,
+                    (str(request_id),),
+                ).fetchone()
+
+                if existing is None:
+                    return jsonify(error="Unknown request_id."), 404
+
+                return jsonify(error="Feedback already submitted."), 409
+
         return jsonify(status="feedback_saved", request_id=request_id)
 
     @app.get("/report")
