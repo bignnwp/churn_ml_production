@@ -1,91 +1,264 @@
-# Flask A/B testing router
+# Flask-маршрутизатор A/B-тестирования
 
-## Architecture
+## 1. Архитектура
 
-- Variant A delegates prediction to the existing FastAPI endpoint (`/predict`).
-- Variant B loads `ChurnAutoMLCandidate` from MLflow Registry in the isolated
-  `churn-automl` environment.
-- User assignment is deterministic for a given `user_id` and current traffic
-  split. The assignment is recalculated from the hash; changing the split can
-  therefore move users between variants.
-- Predictions and delayed labels are stored in SQLite.
+Flask-маршрутизатор A/B-тестирования распределяет запросы на прогнозирование между двумя моделями классификации оттока клиентов:
 
-## Install
+- **Вариант A — Production-модель:** перенаправляет запрос к существующему FastAPI endpoint (`/predict`), использующему модель `ChurnProductionRandomForest`.
+- **Вариант B — AutoML-модель:** загружает `ChurnAutoMLCandidate` из MLflow Model Registry в изолированном окружении `churn-automl`.
 
-Activate the isolated environment and install the Flask router dependencies:
+По умолчанию трафик распределяется следующим образом:
+- 70% запросов — вариант A;
+- 30% запросов — вариант B.
+
+Распределение пользователей детерминированное. Маршрутизатор вычисляет SHA-256 от `user_id`, преобразует первые восемь шестнадцатеричных символов хеша в целое число и определяет номер группы от 0 до 99. Если номер группы меньше процента трафика варианта A, пользователь направляется в вариант A. В противном случае выбирается вариант B.
+
+Назначение варианта пересчитывается при каждом запросе. Поэтому изменение распределения трафика может привести к переназначению уже существующих пользователей.
+
+Результаты прогнозирования и отложенные фактические метки сохраняются в базе данных SQLite.
+
+## 2. Окружение
+
+Маршрутизатор запускается в изолированном Conda-окружении `churn-automl`.
+
+Используемые библиотеки и версии:
+
+- Flask 3.1.1;
+- MLflow 2.16.0;
+- PyCaret 3.3.2;
+- scikit-learn 1.4.2;
+- pandas 2.1.4;
+- NumPy 1.26.4;
+- SciPy 1.11.4.
+
+В окружении также должны быть установлены необходимые зависимости для HTTP-запросов и тестирования.
+
+Активация окружения:
 
 ```powershell
-python -m pip install Flask==3.1.1 requests pytest
+conda activate churn-automl
 ```
 
-The environment should also contain the versions already used for the AutoML
-candidate, including `mlflow==2.16.0`, `pycaret==3.3.2`, `scikit-learn==1.4.2`,
-`pandas==2.1.4`, `numpy==1.26.4`, and `scipy==1.11.4`.
-
-Run commands from the repository root so `src.churn_ml` imports resolve.
-
-## Environment variables
+Проверка доступности MLflow:
 
 ```powershell
+python -c "import mlflow; print(mlflow.__version__)"
+```
+
+Все команды необходимо выполнять из корневого каталога репозитория.
+
+## 3. Переменные окружения
+
+Настройка переменных в PowerShell:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+$env:FLASK_APP = "churn_ml.ab_testing.app:create_app"
+
 $env:PRODUCTION_API_URL = "http://localhost:8000/predict"
 $env:MLFLOW_TRACKING_URI = "sqlite:///mlflow_automl_216.db"
 $env:MLFLOW_MODEL_URI = "models:/ChurnAutoMLCandidate/1"
 $env:AB_TESTING_DB = "data/ab_testing.sqlite"
 ```
 
-## Run
+## 4. Запуск сервисов
 
-Start the existing Docker services first, then start the router:
+Для проверки полного цикла A/B-маршрутизации должны быть запущены оба сервиса.
+
+### 4.1. Запуск production API на FastAPI
+
+В отдельном окне PowerShell из корневого каталога проекта выполните:
 
 ```powershell
-python -m src.churn_ml.ab_testing.app
+poetry run python -m uvicorn churn_ml.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-The router listens on `http://127.0.0.1:5000`.
+При запуске API загружает production-модель из файла:
 
-## Endpoints
+```text
+models/churn_random_forest.joblib
+```
 
-- `GET /health` — dependency/model readiness.
-- `GET /config` — current traffic split.
-- `POST /predict` — JSON with the seven raw customer features and either an
-  `X-User-ID` header or `user_id` property.
-- `POST /feedback` — JSON `{ "request_id": "...", "actual": 0 }`.
-- `GET /report` — classification metrics and exploratory statistical tests
-  for predictions with feedback.
-- `POST /admin/traffic` — JSON `{ "variant_a_percent": 70 }`.
-- `POST /admin/reload` — reloads the registered AutoML model.
+API доступен по адресу:
 
-Example:
+```text
+http://127.0.0.1:8000/predict
+```
+
+### 4.2. Запуск Flask A/B-маршрутизатора
+
+В другом окне PowerShell активируйте окружение `churn-automl`, установите переменные окружения из раздела 3 и выполните:
+
+```powershell
+python -m flask run --host 127.0.0.1 --port 5001
+```
+
+Маршрутизатор будет доступен по адресу:
+
+```text
+http://127.0.0.1:5001
+```
+
+Встроенный сервер Flask предназначен для локальной разработки и тестирования, а не для промышленной эксплуатации.
+
+## 5. API-маршруты
+
+| Метод | Маршрут | Назначение |
+|---|---|---|
+| GET | `/health` | Проверка состояния сервиса и загрузки AutoML-модели |
+| GET | `/config` | Получение текущего распределения трафика |
+| POST | `/predict` | Направление запроса на прогнозирование в вариант A или B |
+| POST | `/feedback` | Сохранение фактической метки для ранее выполненного прогноза |
+| GET | `/report` | Расчёт метрик классификации и статистическое сравнение вариантов |
+| POST | `/admin/traffic` | Изменение распределения трафика |
+| POST | `/admin/reload` | Повторная загрузка зарегистрированной AutoML-модели |
+
+### 5.1. Запрос на прогнозирование
+
+Маршрут `/predict` принимает семь исходных признаков клиента:
+
+- `Age` — возраст;
+- `NumOfProducts` — количество используемых продуктов;
+- `Balance` — баланс счёта;
+- `EstimatedSalary` — предполагаемая заработная плата;
+- `IsActiveMember` — признак активности клиента;
+- `Geography` — страна;
+- `Gender` — пол.
+
+Дополнительно необходимо передать идентификатор пользователя. Его можно указать в заголовке `X-User-ID` или в JSON-поле `user_id`.
+
+Пример запроса:
 
 ```powershell
 $body = @{
-  Age = 35
-  NumOfProducts = 2
-  Balance = 1000
-  EstimatedSalary = 50000
-  IsActiveMember = 1
-  Geography = "France"
-  Gender = "Female"
+    Age = 35
+    NumOfProducts = 2
+    Balance = 1000
+    EstimatedSalary = 50000
+    IsActiveMember = 1
+    Geography = "France"
+    Gender = "Female"
+    user_id = "customer-123"
 } | ConvertTo-Json
 
-Invoke-RestMethod -Uri "http://localhost:5000/predict" `
-  -Method Post -Headers @{"X-User-ID"="customer-123"} `
-  -ContentType "application/json" -Body $body
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:5001/predict" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $body
 ```
 
-## Tests
+Ответ содержит следующие поля:
+
+- `request_id` — уникальный идентификатор запроса;
+- `user_id` — идентификатор пользователя;
+- `variant` — выбранный вариант A или B;
+- `prediction` — предсказанный класс;
+- `probability` — вероятность положительного класса;
+- `latency_ms` — время выполнения прогнозирования в миллисекундах;
+- `model_name` — название использованной модели;
+- `model_version` — версия модели.
+
+Маршрутизатор сохраняет в SQLite результат прогнозирования, метаданные модели, входные признаки и время выполнения запроса.
+
+### 5.2. Передача фактической метки (Feedback)
+
+Маршрут `/feedback` принимает фактическое значение целевой переменной:
+
+```json
+{
+    "request_id": "prediction-request-id",
+    "actual": 0
+}
+```
+
+Допустимые значения `actual` — `0` и `1`.
+
+Обработка запроса:
+
+- `200` — фактическая метка успешно сохранена;
+- `400` — некорректный запрос или недопустимое значение метки;
+- `404` — указанный `request_id` не найден;
+- `409` — для данного прогноза фактическая метка уже была передана.
+
+Повторная отправка feedback не позволяет перезаписать ранее сохранённую метку.
+
+### 5.3. Изменение распределения трафика
+
+Пример изменения доли трафика для варианта A:
 
 ```powershell
-python -m pytest tests/test_ab_testing.py -q
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:5001/admin/traffic" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body '{"variant_a_percent": 70}'
 ```
 
-## Important interpretation notes
+Значение должно быть целым числом от 0 до 100. Оставшаяся доля трафика автоматически назначается варианту B.
 
-- The A/B allocation is deterministic hashing, not a persisted assignment table.
-  A traffic-split change may change assignments for some users.
-- The chi-square test compares correct/incorrect classification proportions.
-- Welch's t-test compares predicted churn probabilities. It is descriptive and
-  does not establish a causal treatment effect.
-- ROC-AUC is reported only when both target classes are present in a variant.
-- Protect administrative endpoints before exposing this service outside a
-  trusted local environment.
+### 5.4. Формирование отчёта
+
+Маршрут `/report` рассчитывает метрики по прогнозам, для которых уже получены фактические метки.
+
+Отчёт включает метрики классификации:
+
+- Accuracy — доля правильных прогнозов;
+- Precision — точность положительных прогнозов;
+- Recall — полнота;
+- F1-score — гармоническое среднее Precision и Recall;
+- ROC-AUC — площадь под ROC-кривой, если в соответствующем варианте присутствуют оба класса целевой переменной.
+
+Также выполняются статистические сравнения:
+
+- **Критерий хи-квадрат (Chi-square test)** — сравнивает доли правильных и неправильных классификаций между вариантами.
+- **T-критерий Уэлча (Welch's t-test)** — сравнивает вероятности оттока, рассчитанные моделями для пользователей разных вариантов.
+
+Результаты этих тестов носят описательный характер и сами по себе не доказывают наличие причинно-следственного эффекта.
+
+## 6. Тестирование и проверка
+
+Для запуска тестов A/B-модуля выполните:
+
+```powershell
+poetry run python -m pytest tests/test_ab_testing.py -v
+```
+
+Тесты A/B-модуля проверяют маршрутизацию запросов, обработку feedback, защиту от повторной отправки фактических меток, обработку неизвестных идентификаторов запросов и формирование отчёта.
+
+Последняя полная проверка проекта завершилась следующими результатами:
+
+- `pytest -v` — 25 тестов пройдены;
+- `ruff check src tests` — замечаний нет;
+- `ruff format --check src tests` — 17 файлов соответствуют форматированию;
+- `mypy src` — ошибок нет в 11 исходных файлах.
+
+### Результаты ручной интеграционной проверки
+
+Оба маршрута были проверены реальными HTTP-запросами.
+
+| Параметр | Вариант A | Вариант B |
+|---|---|---|
+| Модель | ChurnProductionRandomForest | ChurnAutoMLCandidate |
+| Версия модели | unversioned | 1 |
+| Прогноз | 0 | 0 |
+| Вероятность | 0,0783 | 0,02143 |
+| Время выполнения, мс | 2310,0 | 392,511 |
+| Результат | Успешно | Успешно |
+
+Маршрут `/health` вернул `status: ok` и `automl_loaded: true`.
+
+Также сохранение метаданных прогнозирования было проверено непосредственно в базе данных SQLite.
+
+Эти запросы подтверждают работоспособность обоих маршрутов, но не являются полноценным статистическим сравнением качества моделей.
+
+## 7. Особенности интерпретации и развёртывания
+
+- Распределение пользователей выполняется с помощью детерминированного хеширования, а не отдельной таблицы закреплённых назначений.
+- Изменение доли трафика может привести к изменению варианта для ранее назначенных пользователей.
+- При недоступности production API, используемого вариантом A, автоматического переключения на вариант B не происходит.
+- Критерий хи-квадрат сравнивает доли правильных и неправильных классификаций.
+- T-критерий Уэлча сравнивает вероятности оттока и не доказывает наличие причинно-следственного эффекта.
+- ROC-AUC рассчитывается только при наличии обоих классов целевой переменной в соответствующем варианте.
+- Административные маршруты необходимо защитить перед публикацией сервиса за пределами доверенного локального окружения.
+- Для промышленного развёртывания встроенный сервер Flask необходимо заменить production WSGI-сервером.
