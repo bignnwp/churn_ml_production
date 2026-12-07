@@ -82,6 +82,18 @@ def test_predict_and_feedback_and_report(tmp_path):
     )
     assert feedback.status_code == 200
 
+    duplicate_feedback = client.post(
+        "/feedback",
+        json={"request_id": result["request_id"], "actual": 1},
+    )
+    assert duplicate_feedback.status_code == 409
+
+    unknown_feedback = client.post(
+        "/feedback",
+        json={"request_id": "unknown-request-id", "actual": 1},
+    )
+    assert unknown_feedback.status_code == 404
+
     report = client.get("/report")
     assert report.status_code == 200
     assert report.get_json()["variants"]["A"]["n"] == 1
