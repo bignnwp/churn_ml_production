@@ -47,7 +47,11 @@ def main() -> None:
     parser.add_argument("--model-name", default="ChurnAutoMLCandidate")
     parser.add_argument("--experiment-name", default="churn-automl-retraining")
     parser.add_argument(
-        "--tracking-uri", default=os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+        "--tracking-uri",
+        default=os.getenv(
+            "MLFLOW_TRACKING_URI",
+            "sqlite:///mlflow_automl_216.db",
+        ),
     )
     parser.add_argument("--registry-uri", default=os.getenv("MLFLOW_REGISTRY_URI", ""))
     parser.add_argument("--train-size", type=float, default=0.8)
