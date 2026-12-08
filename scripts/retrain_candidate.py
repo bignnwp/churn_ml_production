@@ -17,8 +17,9 @@ import mlflow.sklearn
 import pandas as pd
 from pycaret.classification import ClassificationExperiment
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
-from src.churn_ml.data import clean_columns
-from src.churn_ml.features import add_features
+
+from churn_ml.data import clean_columns
+from churn_ml.features import add_features
 
 ROOT = Path(__file__).resolve().parents[1]
 
